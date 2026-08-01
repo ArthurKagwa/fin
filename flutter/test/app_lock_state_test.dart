@@ -16,21 +16,57 @@ void main() {
     });
   });
 
-  group('relocked — backgrounding', () {
-    test('re-arms the lock when enabled', () {
-      final state = const AppLockState(enabled: true, locked: false).relocked();
-      expect(state.locked, isTrue);
+  group('backgrounded / resumed — the grace period', () {
+    final wentAway = DateTime(2026, 7, 31, 21, 0);
+
+    test('backgrounding alone does not lock', () {
+      final state = const AppLockState(enabled: true, locked: false)
+          .backgrounded(wentAway);
+      expect(state.locked, isFalse, reason: 'locking is decided on resume');
+      expect(state.backgroundedAt, wentAway);
+    });
+
+    test('a short trip away comes back unlocked', () {
+      final state = const AppLockState(enabled: true, locked: false)
+          .backgrounded(wentAway)
+          .resumed(wentAway.add(const Duration(minutes: 14, seconds: 59)));
+      expect(state.shouldBlock, isFalse);
+    });
+
+    test('locks once the grace period has elapsed', () {
+      final state = const AppLockState(enabled: true, locked: false)
+          .backgrounded(wentAway)
+          .resumed(wentAway.add(appLockGracePeriod));
       expect(state.shouldBlock, isTrue);
     });
 
-    test('is a no-op when app lock is off', () {
-      final state = const AppLockState.off().relocked();
-      expect(state.locked, isFalse);
-      expect(state.enabled, isFalse);
+    test('resuming without having been backgrounded leaves it alone', () {
+      // This is the biometric-prompt case: the OS put its own window in
+      // front of us, so we never recorded a departure. Locking here would
+      // re-lock the app mid-unlock and strand the user on a spinner.
+      final state = const AppLockState(enabled: true, locked: false)
+          .resumed(wentAway.add(const Duration(hours: 3)));
+      expect(state.shouldBlock, isFalse);
     });
 
-    test('is idempotent — backgrounding twice stays locked', () {
-      final state = const AppLockState(enabled: true, locked: true).relocked().relocked();
+    test('resuming clears the clock so the next trip is measured fresh', () {
+      final state = const AppLockState(enabled: true, locked: false)
+          .backgrounded(wentAway)
+          .resumed(wentAway.add(const Duration(minutes: 1)));
+      expect(state.backgroundedAt, isNull);
+    });
+
+    test('backgrounding is a no-op when app lock is off', () {
+      final state = const AppLockState.off().backgrounded(wentAway);
+      expect(state.locked, isFalse);
+      expect(state.enabled, isFalse);
+      expect(state.backgroundedAt, isNull);
+    });
+
+    test('an already-locked app stays locked on a quick resume', () {
+      final state = const AppLockState(enabled: true, locked: true)
+          .backgrounded(wentAway)
+          .resumed(wentAway.add(const Duration(seconds: 1)));
       expect(state.shouldBlock, isTrue);
     });
   });
@@ -65,7 +101,8 @@ void main() {
       state = state.withEnabled(true);
       expect(state.shouldBlock, isFalse);
 
-      state = state.relocked();
+      final wentAway = DateTime(2026, 7, 31, 21, 0);
+      state = state.backgrounded(wentAway).resumed(wentAway.add(const Duration(hours: 1)));
       expect(state.shouldBlock, isTrue);
 
       state = state.unlocked();

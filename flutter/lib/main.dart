@@ -62,14 +62,20 @@ class _FinTrackAppState extends ConsumerState<FinTrackApp> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Re-arm the lock the moment the app leaves the foreground, so it's
-    // already engaged by the time anything is visible again. `inactive`
-    // as well as `paused`: on iOS that's the state during the app switcher,
-    // where the snapshot would otherwise show the user's balances.
+    // Start the grace-period clock on the way out and evaluate it on the way
+    // back in, rather than locking the instant focus is lost. Locking on exit
+    // could not distinguish "user switched apps" from "the OS put up our own
+    // biometric prompt", which deadlocked the unlock flow.
+    //
+    // `paused` only, not `inactive`: `inactive` fires for transient overlays
+    // the user never actually left the app for.
     //
     // A no-op when app lock is off — the controller checks.
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      ref.read(appLockControllerProvider.notifier).relock();
+    final appLock = ref.read(appLockControllerProvider.notifier);
+    if (state == AppLifecycleState.paused) {
+      appLock.markBackgrounded();
+    } else if (state == AppLifecycleState.resumed) {
+      appLock.resume();
     }
   }
 

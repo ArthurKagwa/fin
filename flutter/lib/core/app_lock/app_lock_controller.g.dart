@@ -33,7 +33,7 @@ final class AppLockControllerProvider
   AppLockController create() => AppLockController();
 }
 
-String _$appLockControllerHash() => r'94f76303ea7abcc6fd499ab827313b482f0d1419';
+String _$appLockControllerHash() => r'33bb2aff0f688e98308f035d416fe40425703d13';
 
 abstract class _$AppLockController extends $AsyncNotifier<AppLockState> {
   FutureOr<AppLockState> build();

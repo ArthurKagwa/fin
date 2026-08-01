@@ -51,18 +51,41 @@ class AppLockController extends _$AppLockController {
   /// retry without unpacking [AsyncValue].
   Future<bool> unlock() async {
     final service = ref.read(appLockServiceProvider);
-    final ok = await service.authenticate('Unlock FinTrack');
-    if (ok) {
-      state = AsyncData((state.value ?? const AppLockState.off()).unlocked());
+    _authInProgress = true;
+    try {
+      final ok = await service.authenticate('Unlock FinTrack');
+      if (ok) {
+        state = AsyncData((state.value ?? const AppLockState.off()).unlocked());
+      }
+      return ok;
+    } finally {
+      _authInProgress = false;
     }
-    return ok;
   }
 
-  /// Re-arms the lock on backgrounding. Synchronous and a no-op when app
-  /// lock is off, so the lifecycle observer can call it unconditionally.
-  void relock() {
+  /// True while a system credential prompt is on screen.
+  ///
+  /// Android shows that prompt in its own window, which pushes this activity
+  /// through `inactive`/`paused` and back. Without this guard the lifecycle
+  /// observer would start the grace-period clock — and on the way back in,
+  /// re-lock the app the user is in the middle of unlocking, leaving the
+  /// unlock button spinning forever.
+  bool _authInProgress = false;
+
+  /// Starts the grace-period clock. Synchronous and a no-op when app lock is
+  /// off, so the lifecycle observer can call it unconditionally.
+  void markBackgrounded() {
+    if (_authInProgress) return;
     final current = state.value;
     if (current == null || !current.enabled) return;
-    state = AsyncData(current.relocked());
+    state = AsyncData(current.backgrounded(DateTime.now()));
+  }
+
+  /// Locks if the app was away longer than [appLockGracePeriod].
+  void resume() {
+    if (_authInProgress) return;
+    final current = state.value;
+    if (current == null || !current.enabled) return;
+    state = AsyncData(current.resumed(DateTime.now()));
   }
 }
