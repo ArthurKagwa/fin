@@ -1,4 +1,5 @@
 import 'package:fintrack/features/expenses/presentation/add_expense_sheet.dart';
+import 'package:fintrack/features/income/presentation/add_income_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,9 +14,9 @@ class ScaffoldWithNav extends StatelessWidget {
   static const _tabs = [
     _NavTab(label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home),
     _NavTab(
-      label: 'Money In',
-      icon: Icons.account_balance_wallet_outlined,
-      activeIcon: Icons.account_balance_wallet,
+      label: 'Transactions',
+      icon: Icons.swap_vert_outlined,
+      activeIcon: Icons.swap_vert,
     ),
     _NavTab(
       label: 'Recurring',
@@ -30,11 +31,11 @@ class ScaffoldWithNav extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddExpenseSheet(context),
+        onPressed: () => _showAddSheet(context),
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         icon: const Icon(Icons.add),
-        label: const Text('Expense'),
+        label: const Text('Add'),
         elevation: 2,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -56,15 +57,70 @@ class ScaffoldWithNav extends StatelessWidget {
     );
   }
 
-  void _showAddExpenseSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+  /// Asks which direction first, rather than assuming an expense.
+  ///
+  /// Recording income used to mean navigating to its own tab and finding a
+  /// separate button, so the two halves of the book were reachable in very
+  /// different numbers of taps.
+  Future<void> _showAddSheet(BuildContext context) async {
+    final direction = await showModalBottomSheet<_AddDirection>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .error
+                    .withValues(alpha: 0.12),
+                child: Icon(
+                  Icons.north_east,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+              title: const Text('Money out'),
+              subtitle: const Text('An expense from a bucket'),
+              onTap: () => Navigator.of(context).pop(_AddDirection.out),
+            ),
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: 0.12),
+                child: Icon(
+                  Icons.south_west,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              title: const Text('Money in'),
+              subtitle: const Text('A paycheque or other income'),
+              onTap: () => Navigator.of(context).pop(_AddDirection.moneyIn),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (direction == null || !context.mounted) return;
+
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const AddExpenseSheet(),
+      builder: (_) => direction == _AddDirection.out
+          ? const AddExpenseSheet()
+          : const AddIncomeSheet(),
     );
   }
 }
+
+enum _AddDirection { moneyIn, out }
 
 class _NavTab {
   const _NavTab({

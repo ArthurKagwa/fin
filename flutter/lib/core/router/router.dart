@@ -12,6 +12,7 @@ import 'package:fintrack/features/earnings/presentation/earnings_screen.dart';
 import 'package:fintrack/features/expenses/presentation/transactions_screen.dart';
 import 'package:fintrack/features/imports/presentation/import_screen.dart';
 import 'package:fintrack/features/income/presentation/income_list_screen.dart';
+import 'package:fintrack/features/ledger/presentation/ledger_screen.dart';
 import 'package:fintrack/features/onboarding/presentation/currency_setup_screen.dart';
 import 'package:fintrack/features/planning/presentation/plan_editor_screen.dart';
 import 'package:fintrack/features/planning/presentation/plan_vs_actual_screen.dart';
@@ -123,6 +124,13 @@ GoRouter router(Ref ref) {
         path: '/transactions',
         builder: (context, state) => const TransactionsScreen(),
       ),
+      // Income on its own, with the paycheque/deduction detail the combined
+      // ledger deliberately flattens away. Reached from More rather than a
+      // tab now that the ledger shows both directions.
+      GoRoute(
+        path: '/money-in',
+        builder: (context, state) => const IncomeListScreen(),
+      ),
       GoRoute(
         path: '/import',
         builder: (context, state) => const ImportScreen(),
@@ -155,8 +163,8 @@ GoRouter router(Ref ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/money-in',
-                builder: (context, state) => const IncomeListScreen(),
+                path: '/ledger',
+                builder: (context, state) => const LedgerScreen(),
               ),
             ],
           ),

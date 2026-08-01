@@ -121,7 +121,18 @@ class _DashboardBody extends ConsumerWidget {
         ],
         _PlanVsActualCard(report: report),
         const SizedBox(height: 24),
-        Text('Buckets', style: Theme.of(context).textTheme.titleLarge),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Buckets', style: Theme.of(context).textTheme.titleLarge),
+            // Creating, editing and archiving buckets lived only under More,
+            // several taps from the cards they act on.
+            TextButton(
+              onPressed: () => context.push('/buckets'),
+              child: const Text('Manage'),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         for (final bucket in bucketsInUserOrder) ...[
           _BucketCard(bucketLine: bucket),

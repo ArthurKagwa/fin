@@ -51,6 +51,12 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push('/buckets'),
               ),
               _SettingsRow(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'Money in',
+                subtitle: 'Paycheques and deductions in detail',
+                onTap: () => context.push('/money-in'),
+              ),
+              _SettingsRow(
                 icon: Icons.history,
                 title: 'History',
                 subtitle: 'Browse past months',
