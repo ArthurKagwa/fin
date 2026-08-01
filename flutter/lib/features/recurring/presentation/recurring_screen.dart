@@ -127,7 +127,13 @@ class _OccurrenceRow extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Text(payment.name, style: Theme.of(context).textTheme.titleMedium),
+                      Flexible(
+                        child: Text(
+                          payment.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
                       if (isOverdue) ...[
                         const SizedBox(width: 8),
                         Container(
@@ -161,6 +167,12 @@ class _OccurrenceRow extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             FilledButton(
+              // The global filledButtonTheme uses Size.fromHeight(52), i.e. an
+              // *infinite* minimum width for full-bleed CTAs. In a Row that
+              // makes this button claim every pixel, starving the Expanded
+              // column beside it until its text wraps one letter per line.
+              // Sized to its content here instead.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: () => ref.read(recurringControllerProvider.notifier).confirm(occurrence.id),
               child: const Text('Confirm'),
             ),
