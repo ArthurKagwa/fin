@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fintrack/core/providers/firebase_providers.dart';
 import 'package:fintrack/features/auth/data/auth_repository.dart';
 import 'package:fintrack/features/profile/application/user_profile.dart';
+import 'package:fintrack/features/profile/data/currency_migration.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'profile_repository.g.dart';
@@ -9,6 +10,11 @@ part 'profile_repository.g.dart';
 abstract class ProfileRepository {
   Stream<UserProfile?> watchProfile();
   Future<void> setCurrency({required String currencyCode, required String timezone});
+
+  /// Switches an already-chosen currency, rescaling every stored amount so the
+  /// values the user sees are preserved (see [CurrencyMigration]). No-op when
+  /// [currencyCode] is the one already set.
+  Future<void> changeCurrency({required String currencyCode});
 
   /// Sets the evening reminder time, or clears it when both are null.
   Future<void> setReminder({int? hour, int? minute});
@@ -44,6 +50,27 @@ class FirestoreProfileRepository implements ProfileRepository {
     return _doc.set({
       'currencyCode': currencyCode,
       'timezone': timezone,
+      'currencySetAt': Timestamp.now(),
+    }, SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> changeCurrency({required String currencyCode}) async {
+    final snapshot = await _doc.get();
+    final current = snapshot.data()?['currencyCode'] as String?;
+    if (current == null) {
+      throw StateError('changeCurrency before the currency was ever set');
+    }
+    if (current == currencyCode) return;
+
+    // Data first, code second. If this fails partway the amounts are still
+    // read under the old currency, which is the recoverable direction —
+    // flipping the code first would misrender every unmigrated document.
+    await CurrencyMigration(_firestore, _uid)
+        .rescale(fromCurrency: current, toCurrency: currencyCode);
+
+    await _doc.set({
+      'currencyCode': currencyCode,
       'currencySetAt': Timestamp.now(),
     }, SetOptions(merge: true));
   }

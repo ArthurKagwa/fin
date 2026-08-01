@@ -1,9 +1,12 @@
 import 'package:fintrack/core/app_lock/app_lock_controller.dart';
 import 'package:fintrack/core/notifications/reminder_controller.dart';
+import 'package:fintrack/core/utils/currency.dart';
 import 'package:fintrack/features/auth/data/auth_repository.dart';
 import 'package:fintrack/features/planning/presentation/plan_controller.dart';
 import 'package:fintrack/features/profile/application/user_profile.dart';
 import 'package:fintrack/features/profile/data/profile_repository.dart';
+import 'package:fintrack/features/settings/presentation/currency_change_dialog.dart';
+import 'package:fintrack/features/settings/presentation/currency_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +22,9 @@ class SettingsScreen extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider).asData?.value;
     final appLockEnabled =
         ref.watch(appLockControllerProvider).asData?.value.enabled ?? false;
+    // The migration rewrites every amount, so the row disables itself while
+    // it runs rather than letting a second change race the first.
+    final currencyChanging = ref.watch(currencyControllerProvider).isLoading;
 
     return Scaffold(
       appBar: AppBar(
@@ -92,6 +98,15 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Account',
                 subtitle: email.isEmpty ? currency : '$email · $currency',
                 onTap: () => context.push('/account'),
+              ),
+              _SettingsRow(
+                icon: Icons.payments_outlined,
+                title: 'Currency',
+                subtitle: currencyChanging
+                    ? 'Updating your amounts…'
+                    : '$currency — ${currencySymbol(currency)}',
+                enabled: !currencyChanging,
+                onTap: () => showCurrencyChangeFlow(context, ref, currency),
               ),
               _SettingsRow(
                 icon: appLockEnabled ? Icons.lock_outline : Icons.lock_open_outlined,
