@@ -28,8 +28,8 @@ MonthlyPlan _plan({int? plannedHousing, int? plannedFood, int? expectedIncome}) 
               ),
             ],
       bucketPlans: {
-        if (plannedHousing != null) 'housing': plannedHousing,
-        if (plannedFood != null) 'food': plannedFood,
+        'housing': ?plannedHousing,
+        'food': ?plannedFood,
       },
       isSnapshot: true,
     );
